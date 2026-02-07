@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moneyyyy Clicker [UPD] - Live</title>
+
+<!-- Firebase compat SDK -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+/* === Styles conservés === */
+*{box-sizing:border-box;}
+html,body{width:100%;height:100%;margin:0;padding:0;overflow-x:hidden;}
+body{font-family:'Trebuchet MS',sans-serif;text-align:center;margin-top:40px;background:linear-gradient(135deg,#1e1e2f,#2a2a40);color:#fff;}
+h1{font-size:48px;font-weight:900;color:#00eaff;text-shadow:0 0 10px #00eaff;}
+#money,#pv{font-size:32px;font-weight:bold;color:#00ff9d;text-shadow:0 0 8px #00ff9d;}
+#pvContainer{width:80%;height:35px;background:rgba(255,255,255,0.2);border-radius:20px;margin:20px auto;border:2px solid #ffffff33;}
+#pvBar{height:100%;width:100%;background:#4caf50;transition:width .3s;}
+.btn{padding:12px 25px;margin:10px;font-size:20px;border:none;border-radius:12px;cursor:pointer;background:linear-gradient(135deg,#00aaff,#0055ff);color:white;width:85%;max-width:350px;transition:0.2s;}
+.btn:hover{transform:scale(1.07);}
+#clickImage{width:220px;cursor:pointer;margin:20px;filter:drop-shadow(0 0 10px #00eaff);transition:0.1s;}
+#announcement{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:15px 25px;border-radius:12px;font-size:20px;display:none;z-index:99999;}
+#devConsole{position:fixed;bottom:10px;right:10px;width:340px;background:#000a;color:#0f0;padding:12px;border:1px solid #0f0;border-radius:8px;display:none;z-index:99998;}
+#commandMenu{width:100%;background:#020;color:#0f0;border:1px solid #0f0;padding:6px;}
+#consoleInput{width:100%;height:70px;background:#020;color:#0f0;border:1px solid #0f0;padding:6px;margin-top:6px;}
+#messageFeed{position:fixed;right:12px;top:100px;width:340px;max-height:60vh;overflow:auto;background:rgba(0,0,0,0.45);padding:10px;border-radius:10px;display:block;z-index:99997;}
+.msgItem{margin:6px 0;padding:8px;border-radius:8px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));text-align:left;font-size:14px;word-break:break-word;}
+.badgeSpan{padding:3px 8px;border-radius:8px;font-weight:700;margin-right:8px;background:linear-gradient(90deg,#ffd1ff,#a28bff,#a6f3ff);color:#000;display:inline-block;}
+.ownerBadge{padding:3px 8px;border-radius:8px;font-weight:800;margin-right:8px;background: linear-gradient(90deg,#fff1ff,#ffd9ff,#e3f7ff);color:#111;box-shadow: 0 6px 18px rgba(160,100,255,0.18), inset 0 -2px 8px rgba(255,255,255,0.25);}
+@media(max-width:720px){#devConsole{width:92%;right:4%;left:4%;bottom:10px;}#messageFeed{width:92%;left:4%;right:4%;top:auto;bottom:130px;}}
+</style>
+</head>
+<body>
+
+<h1>Moneyyyy Clicker [UPD]</h1>
+<p id="who" style="display:none">🔸 Pseudo : <span id="lblPseudo">—</span></p>
+<p>💰 Money : <span id="money">0</span></p>
+<div id="pvContainer"><div id="pvBar"></div></div>
+<p>❤️ PV : <span id="pv">100</span></p>
+
+<img id="clickImage" src="https://cdn-icons-png.flaticon.com/512/138/138292.png" alt="money">
+
+<h2>🛒 Boutique</h2>
+<button class="btn" id="auto1">🔧 AutoClicker +1 (500)</button>
+<button class="btn" id="auto2">⚡ Super AutoClicker +5 (2500)</button>
+<button class="btn" id="heal">❤️ Heal +50 (1000)</button>
+
+<h2>🎯 Objectif</h2>
+<p id="objectifText">Atteins 5000 money pour débloquer le POWER BOOST !</p>
+<p id="rewardStatus">Récompense non obtenue ❌</p>
+<button class="btn" id="useBoost" disabled>🔥 Utiliser Power Boost</button>
+
+<div id="devConsole" aria-hidden="true">
+    <p style="margin:0 0 6px 0; font-weight:bold; color:#0ff;">Console Dev (admin)</p>
+    <select id="commandMenu">
+        <option value="">-- Choisir une commande --</option>
+        <option value="givemoney">💰 Give Money</option>
+        <option value="boss">👹 Boss x2</option>
+        <option value="boss_x4">👹 Boss x4</option>
+        <option value="boss_x8">👹 Boss x8</option>
+        <option value="remove_boss">❌ Retirer Boss</option>
+        <option value="chance">🎲 Chance Boss</option>
+        <option value="theme_dark">🌙 Thème sombre</option>
+        <option value="theme_light">☀️ Thème clair</option>
+        <option value="theme_neo">💎 Thème Néon</option>
+        <option value="announce">📢 Annonce globale</option>
+        <option value="show_feed">👀 Montrer feed</option>
+        <option value="hide_feed">🙈 Cacher feed</option>
+        <option value="badge">🎖 Donner Badge</option>
+        <option value="minimize_console">🗕 Minimiser console</option>
+    </select>
+    <textarea id="consoleInput" placeholder="Paramètres..."></textarea>
+    <button id="runCommand" class="btn" style="background:#0f0;color:#000;margin-top:8px">Exécuter</button>
+</div>
+
+<div id="messageFeed" aria-live="polite"></div>
+<div id="announcement"></div>
+
+<script>
+/* ==========================
+   VARIABLES
+========================== */
+let money=0,pv=100,auto1=0,auto2=0,multiplier=1,rewardUnlocked=false;
+let auto1Cost=500,auto2Cost=2500,healCost=1000;
+let pseudo=localStorage.getItem('mc_pseudo')||prompt("Choisis ton pseudo:","Player")||"Player"+Math.floor(Math.random()*9000+1000);
+localStorage.setItem('mc_pseudo',pseudo);
+document.getElementById('lblPseudo').textContent="";
+
+/* === FIREBASE INIT === */
+const firebaseConfig={apiKey:"AIzaSyDs--eS_Mf3Bp99nU820MkvnBan6l6-UF4",authDomain:"moneyyyy-clicker.firebaseapp.com",databaseURL:"https://moneyyyy-clicker-default-rtdb.europe-west1.firebasedatabase.app",projectId:"moneyyyy-clicker",storageBucket:"moneyyyy-clicker.firebasestorage.app",messagingSenderId:"373075063920",appId:"1:373075063920:web:09bbe03a82d41dc3c670b5"};
+firebase.initializeApp(firebaseConfig);
+let db=firebase.database(),refAnnouncements=db.ref('announcements'),refMessages=db.ref('messages'),refBadges=db.ref('badges');
+
+/* === UTILS === */
+function updateUI(){document.getElementById("money").textContent=Math.floor(money);document.getElementById("pv").textContent=Math.floor(pv);document.getElementById("pvBar").style.width=Math.max(0,Math.min(100,pv))+"%";}
+updateUI();
+function addFeedItem({author,text,time,badge,transient}){const feed=document.getElementById("messageFeed");const div=document.createElement("div");div.className="msgItem";let timeStr=time?new Date(time).toLocaleTimeString()+" — ":"",badgeHTML="";if(badge){badgeHTML=`<span class="badgeSpan">${badge}</span>`;}div.innerHTML=`${timeStr}${badgeHTML}<strong>${author||'Anonyme'}</strong>: ${text}`;feed.appendChild(div);feed.scrollTop=feed.scrollHeight;if(transient){setTimeout(()=>{if(div.parentNode) div.parentNode.removeChild(div);},3500);}}
+function showOverlay(html){const a=document.getElementById("announcement");a.innerHTML=html;a.style.display="block";setTimeout(()=>{a.style.display="none";},3000);}
+
+/* ==========================
+   CLICKER
+========================== */
+document.getElementById("clickImage").onclick=()=>{
+    money+=1*multiplier*(bossActive?bossMultiplier:1);
+    pv-=2;if(pv<=0) pv=100;
+    updateUI();
+    const snd=clickSounds[Math.floor(Math.random()*clickSounds.length)]; snd.currentTime=0; snd.play();
+};
+
+/* ==========================
+   SHOP
+========================== */
+document.getElementById("auto1").onclick=()=>{if(money>=auto1Cost){money-=auto1Cost;auto1++;auto1Cost=Math.floor(auto1Cost*1.5);updateUI();}}
+document.getElementById("auto2").onclick=()=>{if(money>=auto2Cost){money-=auto2Cost;auto2++;auto2Cost=Math.floor(auto2Cost*1.6);updateUI();}}
+document.getElementById("heal").onclick=()=>{if(money>=healCost){money-=healCost;pv=Math.min(100,pv+50);healCost=Math.floor(healCost*1.3);updateUI();}}
+document.getElementById("useBoost").onclick=()=>{if(!rewardUnlocked){multiplier*=5;document.getElementById("useBoost").disabled=true;document.getElementById("useBoost").textContent="🔥 BOOST ACTIVÉ";}};
+
+/* AUTOGAIN */
+setInterval(()=>{money+=auto1*1;money+=auto2*5;updateUI();},1000);
+
+/* ==========================
+   BOSS MULTI
+========================== */
+let bossActive=false,bossMultiplier=1,bossTimeout=null,bossChance=0.05,bossColor="#ff0000";
+function spawnBoss(type="x2"){if(bossActive)return;bossActive=true;
+switch(type){case"x2":bossMultiplier=2;bossColor="#ff0000";break;case"x4":bossMultiplier=4;bossColor="#ffa500";break;case"x8":bossMultiplier=8;bossColor="#8000ff";break;default:bossMultiplier=2;bossColor="#ff0000";break;}
+document.getElementById("clickImage").style.filter=`drop-shadow(0 0 20px ${bossColor})`;addFeedItem({author:"SYSTEM",text:`Boss ${type} mondial apparaît ! (${bossMultiplier}× gains pendant 12min)`,time:Date.now(),transient:true});
+bossTimeout=setTimeout(()=>{removeBoss();},12*60*1000);}
+function removeBoss(){bossActive=false;bossMultiplier=1;document.getElementById("clickImage").style.filter="drop-shadow(0 0 10px #00eaff)";if(bossTimeout){clearTimeout(bossTimeout);bossTimeout=null;}addFeedItem({author:"SYSTEM",text:"Le boss mondial a disparu !",time:Date.now(),transient:true});}
+setInterval(()=>{if(Math.random()<bossChance) spawnBoss("x2");},60000);
+
+/* ==========================
+   CONSOLE ADMIN
+========================== */
+const secret=document.createElement("div");secret.style.position="fixed";secret.style.bottom="0";secret.style.left="0";secret.style.width="45px";secret.style.height="45px";secret.style.opacity="0";secret.style.zIndex="99999";document.body.appendChild(secret);
+secret.onclick=()=>{const pass=prompt("Mot de passe console dev:");if(pass==="OWNER1"){const c=document.getElementById("devConsole");c.style.display=c.style.display==="none"?"block":"none";}else alert("Mot de passe incorrect.");};
+
+document.getElementById("runCommand").onclick=()=>{
+    const cmd=document.getElementById("commandMenu").value,param=document.getElementById("consoleInput").value.trim();
+    if(cmd==="boss"){spawnBoss("x2");return;}
+    if(cmd==="boss_x4"){spawnBoss("x4");return;}
+    if(cmd==="boss_x8"){spawnBoss("x8");return;}
+    if(cmd==="remove_boss"){removeBoss();return;}
+    if(cmd==="chance"){let c=parseFloat(param);if(!isNaN(c)&&c>=0&&c<=1){bossChance=c;addFeedItem({author:"SYSTEM",text:`Chance de spawn du boss modifiée à ${c*100}%`,time:Date.now(),transient:true});}else alert("Paramètre invalide");return;}
+    if(cmd==="minimize_console"){document.getElementById("devConsole").style.display="none";return;}
+    if(cmd==="givemoney"){let a=parseInt(param)||999999;money+=a;updateUI();addFeedItem({author:pseudo,text:`a donné ${a} money`,time:Date.now(),badge:"OWNER",transient:true});return;}
+    if(cmd==="theme_dark"){document.body.style.background="linear-gradient(135deg,#1e1e2f,#2a2a40)";return;}
+    if(cmd==="theme_light"){document.body.style.background="linear-gradient(135deg,#ffffff,#dddddd)";return;}
+    if(cmd==="theme_neo"){document.body.style.background="linear-gradient(135deg,#00eaff,#0055ff)";return;}
+    if(cmd==="announce"){addFeedItem({author:pseudo,text:param||"Annonce",time:Date.now(),badge:"OWNER",transient:true});return;}
+    if(cmd==="show_feed"){document.getElementById("messageFeed").style.display="block";return;}
+    if(cmd==="hide_feed"){document.getElementById("messageFeed").style.display="none";return;}
+    if(cmd==="badge"){addFeedItem({author:pseudo,text:`a donné le badge ${param}`,time:Date.now(),badge:"OWNER",transient:true});return;}
+    alert("Commande inconnue"); 
+};
+
+/* ==========================
+   MUSIQUE & BRUITS
+========================== */
+const bgMusic=new Audio("https://cdn.pixabay.com/download/audio/2023/03/03/audio_5b7df24d39.mp3?filename=happy-loop-10955.mp3");bgMusic.loop=true;bgMusic.volume=0.25;bgMusic.play().catch(()=>console.log("Autoplay bloqué, clique pour démarrer musique."));
+const clickSoundsUrls=[
+"https://freesound.org/data/previews/341/341695_3248244-lq.mp3",
+"https://freesound.org/data/previews/341/341692_3248244-lq.mp3",
+"https://freesound.org/data/previews/341/341696_3248244-lq.mp3"
+];
+const clickSounds=clickSoundsUrls.map(u=>{const a=new Audio(u);a.volume=0.35;return a;});
+</script>
+
+</body>
+  </html>
